@@ -34,6 +34,10 @@ export class PhotoVideoCarouselComponent implements AfterViewInit {
   carouselVideos!: QueryList<ElementRef<HTMLVideoElement>>;
 
   private destroyRef = inject(DestroyRef);
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  /** On screen? Off-screen carousels neither download nor play their video (they'd all load at once). */
+  private inView = false;
 
   /** Rebuilt only when the source media changes, so the reference stays stable. */
   items: CarouselItem[] = [];
@@ -114,6 +118,7 @@ export class PhotoVideoCarouselComponent implements AfterViewInit {
     const videoFileItems: VideoFileItem[] = this.videoFiles.map((src) => ({
       type: 'videoFile',
       src,
+      poster: src.replace(/\.(mp4|webm)$/i, '.webp'),
     }));
 
     this.items = [...videoFileItems, ...photoItems, ...videoItems];
@@ -123,6 +128,20 @@ export class PhotoVideoCarouselComponent implements AfterViewInit {
   ngAfterViewInit(): void {
     const sub = this.carouselVideos.changes.subscribe(() => this.syncVideos());
     this.destroyRef.onDestroy(() => sub.unsubscribe());
+
+    if (typeof IntersectionObserver === 'undefined') {
+      this.inView = true;
+    } else {
+      const observer = new IntersectionObserver(
+        ([entry]) => {
+          this.inView = entry.isIntersecting;
+          this.syncVideos();
+        },
+        { threshold: 0.25 }
+      );
+      observer.observe(this.host.nativeElement);
+      this.destroyRef.onDestroy(() => observer.disconnect());
+    }
     this.syncVideos();
   }
 
@@ -138,7 +157,7 @@ export class PhotoVideoCarouselComponent implements AfterViewInit {
   }
 
   /**
-   * Only the visible slide plays, and nothing plays behind the lightbox (which
+   * Only the visible slide of an on-screen carousel plays, and nothing plays behind the lightbox (which
    * runs its own copy). A video that becomes visible again resumes from the
    * shared position, so going full screen and back never restarts it.
    */
@@ -146,7 +165,7 @@ export class PhotoVideoCarouselComponent implements AfterViewInit {
     this.carouselVideos?.forEach(({ nativeElement: video }) => {
       const slide = Number(video.dataset['slide']);
       const item = this.items[slide];
-      if (slide === this.currentIndex && !this.lightboxOpen) {
+      if (slide === this.currentIndex && this.inView && !this.lightboxOpen) {
         if (item?.type === 'videoFile' && item.time !== undefined && Math.abs(video.currentTime - item.time) > 0.5) {
           video.currentTime = item.time;
         }

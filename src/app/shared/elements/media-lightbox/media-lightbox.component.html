@@ -72,6 +72,7 @@
         @if (item.type === 'videoFile') {
           <video
             [src]="item.src"
+            [poster]="item.poster"
             [muted]="true"
             loop
             playsinline

@@ -53,19 +53,19 @@
             @if (item.type === 'videoFile') {
               <!--
                 [muted] as a property: the bare attribute leaves video.muted false and the browser blocks autoplay.
-                Playback also starts from the component (syncVideos), not only on loadeddata: mobile browsers
-                don't fetch any data with preload="metadata" until something calls play().
+                No autoplay and preload="none": syncVideos() starts it once the carousel is on screen, so a
+                page with several projects doesn't download every video at once. The poster covers the wait.
               -->
               <video
                 #carouselVideo
                 [src]="item.src"
                 [attr.data-slide]="i"
+                [poster]="item.poster"
                 [muted]="true"
-                autoplay
                 loop
                 playsinline
                 controls
-                preload="metadata"
+                preload="none"
                 (loadedmetadata)="syncVideos()"
                 (timeupdate)="item.time = $any($event.target).currentTime"
                 class="w-full h-full object-contain bg-black"

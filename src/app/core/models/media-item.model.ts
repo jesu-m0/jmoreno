@@ -21,6 +21,8 @@ export interface VideoItem {
 export interface VideoFileItem {
   type: 'videoFile';
   src: string;
+  /** First frame, same name as the video in .webp: shown until playback starts instead of a black box. */
+  poster?: string;
   /** Last playback position, shared by the carousel and the lightbox. */
   time?: number;
 }
